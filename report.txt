@@ -1,0 +1,7 @@
+PASS  no INTERNET permission; wifi and mobile data off
+PASS  app opens offline with bundled font
+PASS  ticks and zikir survive force-stop and reopen
+PASS  date picker opens
+PASS  backup downloaded with correct content: /sdcard/Download/namaz-backup-2026-12-29.json
+PASS  backup file uploaded, data restored and persisted
+ALL TESTS PASSED
