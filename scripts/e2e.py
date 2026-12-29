@@ -134,7 +134,7 @@ def main():
     p = start()
     assert p.js("Object.keys(data).length") == 0
     p.js(UNLOCK); p.js("$('storageBtn').click();$('imp').click();true")
-    name = re.escape(path.rsplit("/", 1)[1])
+    name = "^" + re.escape(path.rsplit("/", 1)[1]) + "$"
     wait(lambda: not in_app(), "file picker", 30); time.sleep(3)
     node = find(name)
     if node is None:
