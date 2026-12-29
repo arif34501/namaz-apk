@@ -70,7 +70,7 @@ def nodes():
 def find(pattern):
     for n in nodes():
         for k in ("text", "content-desc"):
-            if re.search(pattern, n.get(k, ""), re.I): return n
+            if re.search(pattern, n.get(k, ""), re.I): return n.attrib
 
 def tap(node):
     x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
