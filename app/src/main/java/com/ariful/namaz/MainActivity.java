@@ -3,6 +3,7 @@ package com.ariful.namaz;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.graphics.Color;
 import android.graphics.Insets;
@@ -21,7 +22,10 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -30,21 +34,27 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
 
 public class MainActivity extends Activity {
     // এই ঠিকানা কখনো বদলাবেন না: বদলালে সেভ করা হিসাব দেখা যাবে না
     private static final String HOST = "appassets.androidplatform.net";
     private static final int REQ_OPEN = 1, REQ_SAVE = 2;
 
-    // ওয়েবের a.download (blob) WebView-তে কাজ করে না, তাই Android-এ পাঠানো হয়
-    private static final String DOWNLOAD_HOOK =
-        "(function(){if(window.__nb)return;window.__nb=1;"
-        + "var o=HTMLAnchorElement.prototype.click;"
+    // পেজের নিজের স্ক্রিপ্টের আগে চলে (index.html ফাইল বদলানো হয় না):
+    // ১) প্রতিটি সেভ সঙ্গে সঙ্গে native স্টোরেজেও লেখে, যাতে অ্যাপ হঠাৎ বন্ধ হলেও হিসাব না হারায়
+    // ২) ওয়েবের a.download (blob) WebView-তে কাজ করে না, তাই Android-এ পাঠায়
+    private static final String BRIDGE_SCRIPT =
+        "<script>(function(){var b=window.AndroidBridge,set=Storage.prototype.setItem;"
+        + "var old=JSON.parse(b.loadAll());for(var k in old)set.call(localStorage,k,old[k]);"
+        + "Storage.prototype.setItem=function(k,v){set.call(this,k,v);"
+        + "if(this===localStorage)b.put(String(k),String(v))};"
+        + "var click=HTMLAnchorElement.prototype.click;"
         + "HTMLAnchorElement.prototype.click=function(){"
         + "if(this.hasAttribute('download')&&this.href.indexOf('blob:')===0){"
         + "var n=this.download;fetch(this.href).then(function(r){return r.text()})"
-        + ".then(function(t){AndroidBridge.save(n,t)});return}"
-        + "return o.apply(this,arguments)}})()";
+        + ".then(function(t){b.save(n,t)});return}"
+        + "return click.apply(this,arguments)};window.__nb=1})()</script>";
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
@@ -88,11 +98,6 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !HOST.equals(request.getUrl().getHost());
             }
-
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                view.evaluateJavascript(DOWNLOAD_HOOK, null);
-            }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -135,6 +140,7 @@ public class MainActivity extends Activity {
         headers.put("Access-Control-Allow-Origin", "*");
         try {
             InputStream in = getAssets().open(path);
+            if ("www/index.html".equals(path)) in = withBridge(in);
             return new WebResourceResponse(mime, "UTF-8", 200, "OK", headers, in);
         } catch (IOException e) {
             return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", headers,
@@ -142,11 +148,36 @@ public class MainActivity extends Activity {
         }
     }
 
+    private InputStream withBridge(InputStream in) throws IOException {
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        try (InputStream src = in) {
+            byte[] chunk = new byte[8192];
+            for (int n; (n = src.read(chunk)) > 0; ) buf.write(chunk, 0, n);
+        }
+        String html = new String(buf.toByteArray(), StandardCharsets.UTF_8)
+                .replaceFirst("<head>", Matcher.quoteReplacement("<head>" + BRIDGE_SCRIPT));
+        return new ByteArrayInputStream(html.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private SharedPreferences store() {
+        return getSharedPreferences("web_storage", MODE_PRIVATE);
+    }
+
     private File pendingFile() {
         return new File(getCacheDir(), "pending-backup.json");
     }
 
     private final class Bridge {
+        @JavascriptInterface
+        public String loadAll() {
+            return new JSONObject(store().getAll()).toString();
+        }
+
+        @JavascriptInterface
+        public void put(String key, String value) {
+            store().edit().putString(key, value).commit();
+        }
+
         @JavascriptInterface
         public void save(String name, String text) {
             try {
