@@ -130,7 +130,7 @@ def main():
     log("PASS  backup downloaded with correct content:", path)
 
     # আপলোড: অ্যাপের সব ডেটা মুছে ফাইল থেকে ফেরানো
-    sh(f"pm clear {PKG}")
+    sh(f"pm clear {PKG}"); time.sleep(5)  # মোছা শেষ হওয়ার আগে চালু করলে অ্যাপ বন্ধ হয়ে যেতে পারে
     p = start()
     assert p.js("Object.keys(data).length") == 0
     p.js(UNLOCK); p.js("$('storageBtn').click();$('imp').click();true")
