@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c0b">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="নামায">
+<title>নামাযের হিসাব</title>
+<style>
+  :root{
+    --bg:#0a0c0b; --card:#131817; --card2:#192020; --line:#252e2b;
+    --ink:#e9efec; --muted:#8a9a93;
+    --green:#12805e; --green-l:#1fb386; --gold:#d4af37; --yellow:#ffd60a;
+    --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px rgba(0,0,0,.55);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth;color-scheme:dark}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Serif Bengali","Hind Siliguri","Noto Sans Bengali","Kalpurush","SolaimanLipi",serif;
+    line-height:1.5;padding-bottom:max(24px,env(safe-area-inset-bottom));
+  }
+
+  /* ---------- হেডার ---------- */
+  header{
+    position:relative;overflow:hidden;color:#fff;text-align:center;
+    padding:30px 16px 56px;
+    background:
+      radial-gradient(circle at 15% 20%,rgba(212,175,55,.18),transparent 42%),
+      radial-gradient(circle at 90% 0%,rgba(31,179,134,.14),transparent 38%),
+      linear-gradient(160deg,#050706 0%,#0c2a21 100%);
+    border-bottom:1px solid #1d2a25;
+  }
+  header::after{
+    content:"";position:absolute;inset:0;opacity:.045;
+    background-image:
+      linear-gradient(45deg,#fff 25%,transparent 25%,transparent 75%,#fff 75%),
+      linear-gradient(45deg,#fff 25%,transparent 25%,transparent 75%,#fff 75%);
+    background-size:28px 28px;background-position:0 0,14px 14px;pointer-events:none;
+  }
+  .bismillah{font-size:1.05rem;color:var(--gold);letter-spacing:.5px;margin-bottom:6px;position:relative;z-index:1}
+  h1{margin:0;font-size:1.75rem;font-weight:700;position:relative;z-index:1}
+  .sub{margin-top:4px;font-size:.92rem;opacity:.75;position:relative;z-index:1}
+  .divider{width:64px;height:3px;border-radius:3px;background:var(--gold);margin:12px auto 0;position:relative;z-index:1}
+
+  main{max-width:640px;margin:-34px auto 0;padding:0 14px;position:relative;z-index:2}
+  .card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:18px;margin-bottom:16px;border:1px solid var(--line)}
+  .card h2{margin:0 0 14px;font-size:1.08rem;font-weight:700;color:#f3f6f4;display:flex;align-items:center;gap:8px}
+  .card h2::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--gold)}
+
+  /* ---------- নামায তালিকা ---------- */
+  .plist{list-style:none;margin:0;padding:0}
+  .plist li{border-bottom:1px solid var(--line)}
+  .plist li:last-child{border-bottom:none}
+  .prow{
+    display:flex;align-items:center;gap:14px;width:100%;padding:13px 4px;cursor:pointer;
+    background:none;border:0;font:inherit;color:inherit;text-align:left;
+  }
+  .serial{
+    flex:0 0 36px;height:36px;border-radius:50%;display:grid;place-items:center;
+    background:var(--card2);color:var(--green-l);font-weight:700;transition:.2s;border:1px solid var(--line);
+  }
+  .pname{flex:1;font-size:1.12rem;font-weight:600;color:var(--ink);transition:color .2s}
+  .box{
+    flex:0 0 32px;height:32px;border-radius:10px;border:2px solid #3b4742;background:#0d1110;
+    display:grid;place-items:center;transition:.2s;
+  }
+  .box svg{width:18px;height:18px;stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;
+    stroke-dasharray:24;stroke-dashoffset:24;transition:stroke-dashoffset .25s .05s}
+  .prow.on .serial{background:var(--green);color:#fff;border-color:var(--green)}
+  .prow.on .box{background:var(--green);border-color:var(--green)}
+  .prow.on .box svg{stroke-dashoffset:0}
+  .prow.on .pname{color:var(--yellow)}      /* টিক দিলে শুধু লেখা হলুদ */
+  .prow:active .box{transform:scale(.92)}
+
+  .datebar{
+    margin-top:14px;padding-top:14px;border-top:1px dashed #2f3a36;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .datebar label{font-weight:600;color:#f3f6f4}
+  input[type=date],input[type=password]{
+    font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#0d1110;color:var(--ink);
+    min-width:170px;
+  }
+  input:focus{outline:none;border-color:var(--green-l);box-shadow:0 0 0 3px rgba(31,179,134,.15)}
+  .saved{font-size:.82rem;color:var(--green-l);height:18px;margin-top:8px;text-align:right;opacity:0;transition:opacity .3s}
+  .saved.show{opacity:1}
+
+  /* ---------- লুকানো অংশের ছোট নাম ---------- */
+  .owner{text-align:center;margin:2px 0 18px}
+  .owner button{
+    background:none;border:0;font:inherit;font-size:.72rem;letter-spacing:1.2px;color:#5d6b65;cursor:pointer;
+    padding:6px 10px;border-radius:8px;
+  }
+  .owner button:active{color:var(--gold)}
+
+  /* ---------- ফিল্টার ---------- */
+  .lockrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .lockrow h2{margin:0}
+  .lockbtn{background:none;border:1px solid var(--line);color:var(--muted);font:inherit;font-size:.78rem;padding:4px 10px;border-radius:999px;cursor:pointer}
+  .chips{display:flex;flex-wrap:nowrap;gap:4px}
+  .chip{
+    flex:1 1 0;min-width:0;padding:9px 2px;border-radius:12px;border:1px solid rgba(212,175,55,.35);
+    background:linear-gradient(160deg,#1a1c20 0%,#0a0b0d 60%,#050506 100%);color:#e9c76a;
+    font:inherit;font-size:.68rem;font-weight:700;white-space:nowrap;cursor:pointer;transition:.2s;text-align:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 4px 12px rgba(0,0,0,.6);
+  }
+  .chip:active{transform:translateY(1px)}
+  .chip.active{border-color:#d4af37;color:#ffe08a;background:linear-gradient(160deg,#241d08 0%,#0c0a04 100%);
+    box-shadow:0 0 0 1px rgba(212,175,55,.6),0 0 14px rgba(212,175,55,.35),inset 0 1px 0 rgba(255,255,255,.08);text-shadow:0 0 8px rgba(255,214,10,.35)}
+  .resulthead{display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px;font-weight:700;color:#f3f6f4}
+  .rhr{display:flex;align-items:center;gap:8px}
+  .sortbtn{display:flex;align-items:center;gap:5px;background:#0d1110;border:1.5px solid var(--line);color:var(--gold);
+    font:inherit;font-size:.78rem;font-weight:600;padding:4px 7px;border-radius:10px;cursor:pointer;transition:.2s}
+  .sortbtn:active{background:#12201b;border-color:var(--gold)}
+  .sortbtn svg{width:22px;height:22px}
+  .sortbtn svg text{font-family:"Noto Serif Bengali",serif;font-weight:800;font-size:9px;fill:currentColor}
+  .sortbtn svg path{stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .count{background:rgba(31,179,134,.14);color:var(--green-l);padding:3px 12px;border-radius:999px;font-size:.9rem}
+  table{width:100%;border-collapse:collapse}
+  th{font-size:.82rem;font-weight:600;color:var(--muted);text-align:left;padding:8px 6px;border-bottom:2px solid var(--line)}
+  td{padding:11px 6px;border-bottom:1px solid var(--line)}
+  td.n,th.n{width:44px;color:var(--gold);font-weight:700}
+  td.d{font-weight:600}
+  td.w{color:var(--green-l);font-weight:600;text-align:right}
+  th.w{text-align:right}
+  tbody tr:last-child td{border-bottom:none}
+  .empty{text-align:center;color:var(--muted);padding:26px 8px}
+  .empty .ic{font-size:1.8rem;display:block;margin-bottom:4px}
+  .listbox{max-height:420px;overflow:auto}
+
+  /* ২৪ ঘণ্টার তালিকা */
+  .rlist{list-style:none;margin:0;padding:0}
+  .ritem{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .ritem:last-child{border-bottom:none}
+  .rn{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--card2);border:1px solid var(--line);color:var(--gold);font-weight:700;font-size:.9rem}
+  .rinfo{flex:1;display:flex;flex-direction:column;min-width:0}
+  .rinfo b{color:var(--yellow);font-size:1.02rem}
+  .rinfo small{color:var(--muted);font-size:.78rem}
+  .del{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;background:#1a0e0e;border:1.5px solid #6b2a2a;color:#ff7b7b;padding:0;border-radius:10px;cursor:pointer}
+  .del svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  .del:active{background:#2a1212}
+
+  /* ---------- মোট (নিচে বামে) ---------- */
+  .totalwrap{display:flex;justify-content:flex-start}
+  .total{
+    width:min(100%,300px);border-radius:18px;padding:16px 18px;color:#fff;
+    background:linear-gradient(160deg,#0c1512,#102a21);box-shadow:var(--shadow);
+    border:1px solid var(--line);border-bottom:4px solid var(--gold);
+  }
+  .total h3{margin:0 0 10px;font-size:.98rem;font-weight:600;color:var(--gold)}
+  .total .row{display:flex;justify-content:space-between;padding:5px 0;font-size:.98rem;border-bottom:1px solid rgba(255,255,255,.08)}
+  .total .row:last-of-type{border-bottom:none}
+  .total .all{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;padding-top:10px;border-top:1px solid rgba(255,255,255,.25)}
+  .total .all b{font-size:1.7rem;color:#fff}
+
+  .tools{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{padding:9px 14px;border-radius:12px;border:1.5px solid var(--green);background:#0d1110;color:var(--green-l);font:inherit;font-weight:600;cursor:pointer}
+  .btn:active{background:#12201b}
+  .btn.p{background:var(--green);color:#fff}
+  .note{font-size:.82rem;color:var(--muted);margin:10px 0 0}
+  footer{text-align:center;color:#5d6b65;font-size:.8rem;margin-top:6px}
+
+  /* ---------- পাসওয়ার্ড মোডাল ---------- */
+  .ov{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .ov.show{display:flex}
+  .modal{width:min(100%,340px);background:var(--card);border:1px solid var(--line);border-top:3px solid var(--gold);border-radius:18px;padding:20px;box-shadow:var(--shadow)}
+  .modal h3{margin:0 0 4px;font-size:1.05rem}
+  .modal p{margin:0 0 12px;color:var(--muted);font-size:.88rem}
+  .modal input{width:100%;text-align:center;letter-spacing:6px;font-size:1.2rem}
+  .err{color:#ff6b6b;font-size:.85rem;min-height:20px;margin:8px 0 4px;text-align:center}
+  .mbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+  .shake{animation:sh .35s}
+  @keyframes sh{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+  /* ---------- Date ড্রপডাউন ---------- */
+  .dhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .dtoggle{display:flex;align-items:center;gap:8px;background:none;border:0;font:inherit;font-size:1.08rem;font-weight:700;color:#f3f6f4;cursor:pointer;padding:4px 0}
+  .dtoggle::before{content:"";width:4px;height:18px;border-radius:2px;background:var(--gold)}
+  .dtoggle .chev{width:18px;height:18px;stroke:var(--gold);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+  .dtoggle.open .chev{transform:rotate(180deg)}
+  .dright{display:flex;align-items:center;gap:8px}
+  .dlist{list-style:none;margin:12px 0 0;padding:0;max-height:300px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .ditem{border-bottom:1px solid var(--line)}
+  .ditem:last-child{border-bottom:none}
+  .drow{display:flex;align-items:center;gap:12px;width:100%;padding:11px 0;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+  .dinfo{flex:1;display:flex;flex-direction:column;min-width:0}
+  .dinfo b{font-size:1.02rem;color:var(--ink);transition:color .2s}
+  .dinfo small{color:var(--muted);font-size:.78rem}
+  .drow.open .dinfo b{color:var(--yellow)}
+  .dnum{color:var(--green-l);font-weight:700;font-size:.9rem}
+  .dsub{padding:0 0 6px 8px}
+  /* সংখ্যা ফিল্টার ও তারিখ রেঞ্জ */
+  .dhead{flex-wrap:nowrap;gap:6px}
+  .dhead .dtoggle,.dhead .sortbtn{flex:none}
+  .dhead .count{flex:none;white-space:nowrap;font-size:.8rem;padding:3px 9px}
+  .dinfo b.pn{color:var(--yellow)}
+  .numf{position:relative;flex:1 1 0;min-width:0;display:flex;justify-content:center}
+  .ntoggle{display:flex;align-items:center;justify-content:center;gap:6px;min-width:52px;height:34px;padding:0 10px;border-radius:10px;border:1.5px solid var(--line);background:#0d1110;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+  .ntoggle.on{border-color:var(--green);color:var(--yellow)}
+  .ntoggle .chev{width:14px;height:14px;stroke:var(--gold);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+  .ntoggle.open .chev{transform:rotate(180deg)}
+  .nmenu{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);z-index:20;list-style:none;margin:0;padding:6px;min-width:80px;background:var(--card2);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+  .nmenu button{display:block;width:100%;padding:8px 12px;background:none;border:0;border-radius:8px;font:inherit;font-weight:700;color:var(--ink);text-align:center;cursor:pointer}
+  .nmenu button.active{background:var(--green);color:#fff}
+  .dmeta{display:flex;justify-content:flex-end;margin-top:8px}
+  .rangebar{display:flex;gap:8px;margin-top:12px}
+  .rfield{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:var(--muted)}
+  .rfield select{font:inherit;font-size:.88rem;color:var(--ink);background:#0d1110;border:1.5px solid var(--line);border-radius:12px;padding:9px 8px;width:100%;min-width:0}
+  .rfield select:focus{outline:none;border-color:var(--green-l);box-shadow:0 0 0 3px rgba(31,179,134,.15)}
+  /* আজকের তালিকা (ছোট, ট্যাপে খোলে) */
+  .rtoggle{display:flex;align-items:center;gap:8px;background:none;border:0;font:inherit;font-size:.7rem;font-weight:700;color:#f3f6f4;cursor:pointer;padding:2px 0}
+  .rtoggle::before{content:"";width:3px;height:12px;border-radius:2px;background:var(--gold)}
+  .rtoggle .chev{width:12px;height:12px;stroke:var(--gold);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+  .rtoggle.open .chev{transform:rotate(180deg)}
+  #recentCard{padding:12px 14px;margin-top:16px;font-size:.62rem}
+  #recentCard .note{font-size:.58rem;margin:8px 0}
+  #recentCard .empty{font-size:.62rem;padding:12px 8px}
+  #recentCard .ritem{padding:7px 0;gap:8px}
+  #recentCard .rn{flex-basis:20px;height:20px;font-size:.6rem}
+  #recentCard .rinfo b{font-size:.68rem}
+  #recentCard .rinfo small{font-size:.54rem}
+  #recentCard .del{flex-basis:24px;width:24px;height:24px;border-radius:7px}
+  #recentCard .del svg{width:12px;height:12px}
+  #recentCard .sortbtn svg{width:16px;height:16px}
+  /* জিকির ও তাসবিহ */
+  #zikirWrap{margin-top:16px}
+  .ztoggle{width:100%;display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font:inherit;font-weight:700;color:#f3f6f4;cursor:pointer}
+  .ztoggle .chev{width:18px;height:18px;stroke:var(--gold);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+  .ztoggle.open .chev{transform:rotate(180deg)}
+  #zikirCard{margin-top:10px;margin-bottom:0}
+  .zrow{display:flex;align-items:center;gap:10px;width:100%;padding:10px 0;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;color:inherit;text-align:left;cursor:pointer}
+  .zserial{position:relative;flex:0 0 34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--card2);border:1px solid var(--line);color:var(--gold);font-weight:700;transition:.2s}
+  .zrow.sel .zserial{background:var(--green);border-color:var(--green);color:#fff}
+  .ztick{position:absolute;right:-5px;top:-5px;width:17px;height:17px;border-radius:50%;background:var(--yellow);display:none;place-items:center}
+  .ztick svg{width:10px;height:10px;stroke:#1a1405;stroke-width:3.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .zrow.sel .ztick{display:grid}
+  .zname{flex:1;font-size:.98rem;font-weight:600;transition:color .2s}
+  .zcnt{color:var(--green-l);font-weight:700;font-size:1.05rem;min-width:36px;text-align:right}
+  .zbox{flex:0 0 24px;height:24px;border-radius:8px;border:2px solid #3b4742;background:#0d1110;display:grid;place-items:center;transition:.2s}
+  .zbox svg{width:14px;height:14px;stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+  .zrow.sel .zbox{background:var(--green);border-color:var(--green)}
+  .zrow.sel .zbox svg{opacity:1}
+  .zrow.sel .zname{color:var(--yellow)}
+  .zadd{display:flex;gap:8px;align-items:center;margin-top:12px;padding:10px;border:1px dashed var(--gold);border-radius:12px;background:#0d1110}
+  .zadd span{font-size:.82rem;color:var(--muted);white-space:nowrap}
+  .zadd input{flex:1;min-width:0;text-align:center;font-size:1.1rem;padding:8px;font:inherit;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+  .zadd input:focus{outline:none;border-color:var(--green-l)}
+  .ztotal{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:12px;border-top:2px solid var(--gold)}
+  .ztotal b{font-size:1.5rem;color:var(--yellow)}
+  .total .calc{color:var(--ink)}
+  .total .calc .pr{color:var(--yellow)}
+  .total .row.rk{margin-top:4px;color:var(--gold)}
+  .total .row.rk b{color:var(--yellow)}
+  .oind{flex:0 0 32px;text-align:center;font-size:1.6rem;line-height:1;color:var(--gold);font-weight:700}
+  .plist li.sub{padding-left:22px}
+  .plist li.sub .serial{flex-basis:30px;height:30px;font-size:.9rem}
+  .plist li.sub .pname{font-size:1.02rem}
+  .zhead{display:flex;gap:8px;align-items:stretch}
+  .zhead .ztoggle{flex:1;min-width:0}
+  .zhead .sortbtn{flex:none;align-self:center}
+  .zdbtn{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px;font:inherit;font-weight:700;color:var(--gold);cursor:pointer;white-space:nowrap}
+  .zdbtn.open{border-color:var(--gold);color:var(--yellow)}
+  #zdCard{margin-top:10px;margin-bottom:0}
+  #zdList{max-height:230px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}   /* ৫টি তারিখ (৫×৪৬px) দেখা যায়, বাকিগুলো স্ক্রল */
+  .zdrow{display:flex;align-items:center;gap:10px;width:100%;height:46px;padding:0;background:none;border:0;border-bottom:1px solid var(--line);font:inherit;color:inherit;text-align:left;cursor:pointer}
+  .zdrow .rn{flex:0 0 26px;height:26px;font-size:.72rem}
+  .zdrow b{flex:1;font-size:.83rem;color:#9fd3ff;transition:color .2s}
+  .zdrow.open b{color:var(--yellow)}
+  .zdrow small{color:#e8a87c;font-size:.83rem}
+  .zdrow .dnum{font-size:.83rem}
+  .zdsub{list-style:none;margin:0;padding:2px 0 8px 8px}
+  .zdsub li{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:.75rem;color:#c9dfd5;border-bottom:1px dashed var(--line)}
+  .zdsub li:last-child{border-bottom:none}
+  .zdsub li span:first-child{flex:0 0 24px;color:var(--gold);font-weight:700;font-size:.68rem}
+  .zdsub li span:nth-child(2){flex:1}
+  .zdsub li b{color:var(--green-l)}
+  .zdsub li.zdtot{border-top:1px solid var(--gold);margin-top:4px;color:var(--gold);font-weight:700}
+  .zdsub li.zdtot b{color:var(--yellow)}
+  /* মোট নামায: কলাম মিলিয়ে সাজানো */
+  .total .row.g{display:grid;grid-template-columns:1fr 34px 56px 18px 56px;align-items:baseline;gap:0}
+  .total .row.g .c{text-align:right;font-weight:700}
+  .total .row.g .x{text-align:left;padding-left:8px;color:rgba(255,255,255,.2);font-size:.9rem;white-space:nowrap}
+  .total .row.g .eq{text-align:center;color:rgba(255,255,255,.55)}
+  .total .row.g .pr{text-align:right;font-weight:700;color:var(--yellow)}
+  /* মাসভিত্তিক ড্রপডাউন ও প্রিমিয়াম মাসের কার্ড */
+  .mfield{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;color:#f3f6f4}
+  .mfield select{font:inherit;font-size:.95rem;color:var(--ink);background:#0d1110;border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;min-width:170px}
+  .mfield select:focus{outline:none;border-color:var(--green-l);box-shadow:0 0 0 3px rgba(31,179,134,.15)}
+  #mstat{margin:0 0 16px;border-radius:22px;padding:22px 18px 18px;color:#f3f6f4;
+    background:radial-gradient(120% 60% at 50% 0%,rgba(212,175,55,.10),transparent 60%),linear-gradient(165deg,#111316 0%,#050506 100%);
+    border:1px solid rgba(212,175,55,.45);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 20px 44px rgba(0,0,0,.75)}
+  .mhead{text-align:center;padding-bottom:16px;border-bottom:1px solid rgba(212,175,55,.25)}
+  .mmonth{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.6px;color:#e9c76a;background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.5);padding:4px 14px;border-radius:999px}
+  .mtitle{margin-top:12px;font-size:calc(.9rem*3);font-weight:800;color:#4da3ff;line-height:1.1}
+  .mbig{font-size:calc(calc(.9rem*3) + 1pt);font-weight:800;line-height:1.1;color:#ffd60a;text-shadow:0 2px 16px rgba(255,214,10,.3)}
+  .mlist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+  .mrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:linear-gradient(160deg,#0f1113,#060708);border:1px solid rgba(212,175,55,.16);border-left:3px solid var(--c);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+  .mser{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#0a0a0a;font-size:calc(.85rem + 1pt);background:var(--c)}
+  .mname2{flex:1;font-weight:600;font-size:calc(.98rem + 1pt);color:#e9ecef}
+  .mcnt{font-weight:800;font-size:calc(1.15rem + 1pt);color:#1fb386}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bismillah">بسم الله الرحمن الرحيم</div>
+  <h1>নামাযের হিসাব</h1>
+  <div class="sub">প্রতিদিনের নামায সংরক্ষণ ও পর্যালোচনা</div>
+  <div class="divider"></div>
+</header>
+
+<main>
+
+  <!-- নামায সম্পাদন -->
+  <section class="card">
+    <h2>নামায সম্পাদন</h2>
+    <ol class="plist" id="plist"></ol>
+    <div class="datebar">
+      <label for="date">তারিখ</label>
+      <input type="date" id="date">
+    </div>
+    <div class="saved" id="saved">✓ সংরক্ষিত হয়েছে</div>
+  </section>
+
+  <!-- ছোট নাম (ট্যাপ করলে পাসওয়ার্ড) -->
+  <div class="owner" id="owner"><button id="ownerBtn" type="button">MD. ARIFUL ISLAM</button></div>
+
+  <!-- লুকানো ফিল্টার অংশ -->
+  <section class="card" id="filterCard" hidden>
+    <div class="lockrow">
+      <h2>ওয়াক্ত অনুযায়ী তালিকা</h2>
+      <button class="lockbtn" id="lockBtn" type="button">🔒 লক</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div id="result"></div>
+  </section>
+
+  <!-- মাসভিত্তিক ড্রপডাউন (সব তারিখের উপরে) -->
+  <section class="card" id="monthCard" hidden>
+    <label class="mfield"><span>মাস</span><select id="mSelect"></select></label>
+  </section>
+  <!-- মাস নির্বাচিত হলে রঙিন মোট কার্ড -->
+  <section id="mstat" hidden></section>
+
+  <!-- Date ড্রপডাউন (পাসওয়ার্ডের ভেতরে) -->
+  <section class="card" id="dateCard" hidden>
+    <div class="dhead">
+      <button class="dtoggle" id="dateToggle" type="button" aria-expanded="false">Date</button>
+      <div class="numf" id="numFilter">
+        <button class="ntoggle" id="numToggle" type="button" aria-expanded="false" aria-label="কয়টি নামায পড়া হয়েছে"><span id="numLabel">ওয়াক্ত</span></button>
+        <ul class="nmenu" id="numMenu" hidden>
+          <li><button type="button" data-n="0">ওয়াক্ত</button></li><li><button type="button" data-n="1">ফজর</button></li><li><button type="button" data-n="2">যোহর</button></li><li><button type="button" data-n="3">আসর</button></li><li><button type="button" data-n="4">মাগরিব</button></li><li><button type="button" data-n="5">ইশা</button></li><li><button type="button" data-n="6">অন্যান্য</button></li>
+        </ul>
+      </div>
+      <button class="sortbtn" id="dateSort" type="button" aria-label="A-Z ক্রম পরিবর্তন"></button>
+      <span class="count" id="dateCount"></span>
+    </div>
+    <div id="dateBody"></div>
+  </section>
+
+  <!-- জিকির ও তাসবিহ (মোট নামাযের উপরে) -->
+  <div id="zikirWrap" hidden>
+    <div class="zhead">
+      <button class="ztoggle" id="zikirToggle" type="button" aria-expanded="false"><span>জিকির ও তাসবিহ</span></button>
+      <button class="sortbtn" id="zdSort" type="button" aria-label="A-Z ক্রম পরিবর্তন"></button>
+      <button class="zdbtn" id="zdBtn" type="button" aria-expanded="false">📅 তারিখ</button>
+    </div>
+    <section class="card" id="zdCard" hidden>
+      <div id="zdList"></div>
+    </section>
+    <section class="card" id="zikirCard" hidden>
+      <div id="zikirList"></div>
+      <div class="zadd" id="zadd" hidden>
+        <span id="zselInfo"></span>
+        <input type="text" id="zinput" inputmode="numeric" placeholder="সংখ্যা" autocomplete="off">
+        <button class="btn p" id="zok" type="button">যোগ</button>
+      </div>
+      <div class="ztotal"><span>মোট জিকির</span><b id="zikirTotal">০</b></div>
+    </section>
+  </div>
+
+  <!-- মোট : নিচে বামে -->
+  <div class="totalwrap" id="totalWrap" hidden>
+    <section class="total">
+      <h3>মোট নামাযের হিসাব</h3>
+      <div id="totalRows"></div>
+      <div class="all"><span>সর্বমোট</span><b id="totalAll">০</b></div>
+    </section>
+  </div>
+
+  <!-- আজকের তালিকা (মোট নামাযের নিচে, শিরোনামে ট্যাপ করলে খোলে) -->
+  <section class="card" id="recentCard" hidden>
+    <div class="lockrow" style="margin-bottom:0">
+      <button class="rtoggle" id="recentToggle" type="button" aria-expanded="false">আজকের তালিকা <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="sortbtn" id="recentSort" type="button" aria-label="A-Z ক্রম পরিবর্তন" hidden></button>
+    </div>
+    <div id="recentBody" hidden>
+      <p class="note">শুধু গত ২৪ ঘণ্টায় দেওয়া টিক ও জিকির এখানে থাকে। ভুল হলে মুছে ফেলুন, তারপর মূল পেজ থেকে আবার টিক দিন।</p>
+      <div id="recentList"></div>
+    </div>
+  </section>
+
+  <section class="card" id="storageWrap" hidden style="margin-top:16px">
+    <button class="btn" id="storageBtn" type="button" aria-expanded="false" style="padding:6px 14px;font-size:.85rem">Storage</button>
+    <div id="storageBody" hidden style="margin-top:12px">
+      <div class="tools">
+        <button class="btn" id="exp">Backup</button>
+        <button class="btn" id="imp">Upload</button>
+        <input type="file" id="file" accept=".json" hidden>
+      </div>
+      <p class="note">তথ্য শুধু এই ফোনের ব্রাউজারে জমা থাকে। ব্রাউজারের ডেটা মুছলে হিসাব মুছে যেতে পারে, তাই মাঝেমধ্যে ব্যাকআপ নিয়ে রাখুন।</p>
+    </div>
+  </section>
+
+  <footer>ইন্টারনেট ছাড়াই চলে</footer>
+</main>
+
+<!-- নিশ্চিতকরণ বক্স -->
+<div class="ov" id="cov">
+  <div class="modal">
+    <h3 id="cmsg"></h3>
+    <div class="mbtns" style="margin-top:16px">
+      <button type="button" class="btn" id="cno">না</button>
+      <button type="button" class="btn p" id="cyes">হ্যাঁ</button>
+    </div>
+  </div>
+</div>
+
+<!-- পাসওয়ার্ড বক্স -->
+<div class="ov" id="ov">
+  <form class="modal" id="pform" autocomplete="off">
+    <h3>পাসওয়ার্ড দিন</h3>
+    <p>তথ্য দেখতে পাসওয়ার্ড প্রয়োজন</p>
+    <input type="password" id="pw" inputmode="numeric" autocomplete="off" maxlength="20">
+    <div class="err" id="err"></div>
+    <div class="mbtns">
+      <button type="button" class="btn" id="pcancel">বাতিল</button>
+      <button type="submit" class="btn p">প্রবেশ</button>
+    </div>
+  </form>
+</div>
+
+<script>
+const P=[["fajr","ফজর"],["zuhr","যোহর"],["asr","আসর"],["maghrib","মাগরিব"],["isha","ইশা"],["tahajjud","তাহাজ্জুদ"],["hajat","সালাতুল হাজত"],["nafl","নফল"]];
+const MAIN=P.slice(0,5), OTH=P.slice(5);
+const RAK={fajr:4,zuhr:10,asr:4,maghrib:5,isha:9};
+const CHIPS=[...MAIN,["other","অন্যান্য"]];
+const NM=n=>n===6?"অন্যান্য":MAIN[n-1][1];
+const hasN=(d,n)=>n===6?OTH.some(([k])=>data[d][k]):!!data[d][MAIN[n-1][0]];
+let othOpen=false;
+const DAYS=["রবিবার","সোমবার","মঙ্গলবার","বুধবার","বৃহস্পতিবার","শুক্রবার","শনিবার"];
+const MONTHS=["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
+const KEY="namaz_data_v1";
+const PASS_HASH=168657297844325;      // পাসওয়ার্ডের হ্যাশ (সরাসরি পাসওয়ার্ড কোডে লেখা নেই)
+let data={};
+try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){data={}}
+let active=null;
+let sortAsc=true;     // true = ছোট থেকে বড় (১ উপরে), false = বড় থেকে ছোট
+const LOGKEY="namaz_log_v1";          // কোন টিক কখন পড়েছে তার তালিকা (২৪ ঘণ্টার মুছে ফেলার জন্য)
+const DAY_MS=24*60*60*1000;
+const ZIKIRS=["সুবহানাল্লাহ","আলহামদুলিল্লাহ","আল্লাহু আকবার","পূর্ণ তাওহিদের জিকির","আস্তাগফিরুল্লাহ","সুবহানাল্লাহি ওয়া বিহামদিহি","লা ইলাহা ইল্লাল্লাহ","সাল্লাল্লাহু আলাইহি ওয়া সাল্লাম","লা হাওলা ওয়া লা কুওয়াতা ইল্লা বিল্লাহ","ইউনুস (আ.)-এর দোয়া","সুবহানাল্লাহিল আযীম ওয়া বিহামদিহি","ইয়া ফাত্তাহু","ইয়া রাযযাক","ইয়া মালিকুল মুলক","সুবহানাল্লাহিল আযীম"];
+const ZKEY="zikir_v1";
+let zk={};
+try{zk=JSON.parse(localStorage.getItem(ZKEY))||{}}catch(e){zk={}}
+const saveZ=()=>localStorage.setItem(ZKEY,JSON.stringify(zk));
+const ZDKEY="zikir_days_v1";
+let zd={};   // তারিখ অনুযায়ী জিকির: {"2026-12-22":{0:30,3:10}}
+try{zd=JSON.parse(localStorage.getItem(ZDKEY))||{}}catch(e){zd={}}
+const saveZD=()=>localStorage.setItem(ZDKEY,JSON.stringify(zd));
+function zdAdd(day,i,n){
+  zd[day]=zd[day]||{};
+  const v=(zd[day][i]||0)+n;
+  if(v>0)zd[day][i]=v;else delete zd[day][i];
+  if(!Object.keys(zd[day]).length)delete zd[day];
+  saveZD();
+}
+let zdOpen=false, zdSel=null, zdAsc=false;   // false = নতুন তারিখ আগে
+let zSel=new Set(), zOpen=false, recentOpen=false;
+let log=[];
+try{log=JSON.parse(localStorage.getItem(LOGKEY))||[]}catch(e){log=[]}
+const saveLog=()=>{log=log.filter(x=>Date.now()-x.t<2*DAY_MS);localStorage.setItem(LOGKEY,JSON.stringify(log))};
+
+const $=id=>document.getElementById(id);
+let askCb=null;
+function ask(msg,yesLabel,cb){$("cmsg").textContent=msg;$("cyes").textContent=yesLabel||"হ্যাঁ";askCb=cb;$("cov").classList.add("show")}
+function closeAsk(){$("cov").classList.remove("show");askCb=null}
+$("cno").onclick=closeAsk;
+$("cov").addEventListener("click",e=>{if(e.target===$("cov"))closeAsk()});
+$("cyes").onclick=()=>{const f=askCb;closeAsk();if(f)f()};
+const bn=s=>String(s).replace(/\d/g,d=>"০১২৩৪৫৬৭৮৯"[d]);
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const prettyDate=s=>{const d=parse(s);return bn(d.getDate())+" "+MONTHS[d.getMonth()]+" "+bn(d.getFullYear())};
+const dayName=s=>DAYS[parse(s).getDay()];
+const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
+const TICK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const hash=(str,seed=7)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i<str.length;i++){ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)};
+
+/* ---------- নামায সম্পাদন ---------- */
+function renderToday(){
+  const d=$("date").value; if(!d)return;
+  const rec=data[d]||{};
+  const row=([k,n],lab,sub)=>`<li class="${sub?'sub':''}"><button class="prow ${rec[k]?'on':''}" data-k="${k}" aria-pressed="${!!rec[k]}"><span class="serial">${lab}</span><span class="pname">${n}</span><span class="box">${TICK}</span></button></li>`;
+  const anyOth=OTH.some(([k])=>rec[k]);
+  $("plist").innerHTML=MAIN.map((p,i)=>row(p,bn(i+1),false)).join("")+
+    `<li><button class="prow ${anyOth?'on':''}" data-other="1" aria-expanded="${othOpen}"><span class="serial">${bn(6)}</span><span class="pname">অন্যান্য</span><span class="oind">${othOpen?'−':'+'}</span></button></li>`+
+    (othOpen?OTH.map((p,i)=>row(p,bn(i+1),true)).join(""):"");
+}
+$("plist").addEventListener("click",e=>{
+  const b=e.target.closest(".prow"); if(!b)return;
+  if(b.dataset.other){othOpen=!othOpen;renderToday();return}
+  const d=$("date").value; if(!d)return;
+  const k=b.dataset.k;
+  if(data[d]&&data[d][k]) return;          // একবার টিক পড়লে এখান থেকে আর তোলা যাবে না
+  data[d]=data[d]||{};
+  data[d][k]=true;
+  log.push({d,k,t:Date.now()});
+  save(); saveLog(); renderToday(); renderResult(); renderTotals(); renderRecent(); flash();
+});
+$("date").addEventListener("change",renderToday);
+let t;function flash(){const s=$("saved");s.classList.add("show");clearTimeout(t);t=setTimeout(()=>s.classList.remove("show"),1200)}
+
+/* ---------- পাসওয়ার্ড ---------- */
+function openPass(){$("pw").value="";$("err").textContent="";$("ov").classList.add("show");setTimeout(()=>$("pw").focus(),50)}
+function closePass(){$("ov").classList.remove("show")}
+$("ownerBtn").onclick=openPass;
+$("pcancel").onclick=closePass;
+$("ov").addEventListener("click",e=>{if(e.target===$("ov"))closePass()});
+$("pform").addEventListener("submit",e=>{
+  e.preventDefault();
+  if(hash("namaz|"+$("pw").value.trim())===PASS_HASH){
+    closePass();
+    $("filterCard").hidden=false;
+    $("dateCard").hidden=false;
+    $("recentCard").hidden=false;
+    $("zikirWrap").hidden=false;
+    $("totalWrap").hidden=false;
+    $("monthCard").hidden=false;
+    $("storageWrap").hidden=false;
+    $("owner").hidden=true;
+    renderChips();renderResult();renderRecent();renderMonth();
+    $("filterCard").scrollIntoView({behavior:"smooth",block:"center"});
+  }else{
+    $("err").textContent="পাসওয়ার্ড ভুল";
+    const m=$("pform");m.classList.remove("shake");void m.offsetWidth;m.classList.add("shake");
+    $("pw").value="";
+  }
+});
+$("lockBtn").onclick=()=>{active=null;dateOpen=false;openDate=null;numSel=null;numOpen=false;fromSel=null;toSel=null;$("filterCard").hidden=true;$("dateCard").hidden=true;$("recentCard").hidden=true;$("zikirWrap").hidden=true;zOpen=false;zdOpen=false;zdSel=null;zSel.clear();renderZdates();recentOpen=false;renderZikir();renderRecent();monthSel=null;$("monthCard").hidden=true;$("storageWrap").hidden=true;$("storageBody").hidden=true;$("mstat").hidden=true;$("totalWrap").hidden=true;$("owner").hidden=false;window.scrollTo({top:0,behavior:"smooth"})};
+
+/* ---------- ফিল্টার ---------- */
+function renderChips(){
+  $("chips").innerHTML=CHIPS.map(([k,n])=>`<button class="chip ${active===k?'active':''}" data-k="${k}">${n}</button>`).join("");
+}
+$("chips").addEventListener("click",e=>{
+  const c=e.target.closest(".chip"); if(!c)return;
+  active=(active===c.dataset.k)?null:c.dataset.k;
+  renderChips(); renderResult();
+});
+function renderResult(){
+  renderDates();
+  if($("filterCard").hidden)return;
+  const box=$("result");
+  if(!active){box.innerHTML='<div class="empty"><span class="ic">🕌</span>ওয়াক্ত বেছে নিন, সেই ওয়াক্তের তারিখ ও বার এখানে দেখাবে</div>';return}
+  const isO=active==="other";
+  const name=isO?"অন্যান্য":P.find(p=>p[0]===active)[1];
+  const keys=isO?OTH.map(o=>o[0]):[active];
+  const all=[];
+  Object.keys(data).filter(inMonth).sort().forEach(d=>keys.forEach(k=>{if(data[d][k])all.push([d,k])}));   // পুরনো → নতুন
+  const rows=sortAsc?all:all.slice().reverse();                    // সিরিয়াল সবসময় ১,২,৩... উপর থেকে নিচে
+  const arrow=sortAsc?'M18 5v14M14.5 15.5L18 19l3.5-3.5':'M18 19V5M14.5 8.5L18 5l3.5 3.5';
+  const icon=`<svg viewBox="0 0 24 24"><text x="1" y="9">A</text><text x="1" y="21">Z</text><path d="${arrow}"/></svg>`;
+  let h=`<div class="resulthead"><span>${name} নামায</span><span class="rhr"><button class="sortbtn" id="sortBtn" type="button" aria-label="A-Z ক্রম পরিবর্তন">${icon}</button><span class="count">${bn(all.length)} বার</span></span></div>`;
+  if(!rows.length){h+='<div class="empty">এখনো কোনো তথ্য নেই</div>'}
+  else{
+    h+=`<div class="listbox"><table><thead><tr><th class="n">ক্রম</th><th>তারিখ</th><th class="w">${isO?"নামায":"বার"}</th></tr></thead><tbody>`+
+      rows.map(([d,k],i)=>`<tr><td class="n">${bn(i+1)}</td><td class="d">${prettyDate(d)}${isO?`<br><small style="color:var(--muted);font-weight:400">${dayName(d)}</small>`:""}</td><td class="w">${isO?P.find(p=>p[0]===k)[1]:dayName(d)}</td></tr>`).join("")+
+      `</tbody></table></div>`;
+  }
+  box.innerHTML=h;
+}
+$("result").addEventListener("click",e=>{
+  if(e.target.closest("#sortBtn")){sortAsc=!sortAsc;renderResult();}
+});
+
+/* ---------- ২৪ ঘণ্টার টিক তালিকা (ভুল মুছতে) ---------- */
+const TRASH='<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+let recentAsc=true;     // true = পুরনো টিক আগে (১ উপরে), false = নতুন টিক আগে
+const sortIcon=asc=>`<svg viewBox="0 0 24 24"><text x="1" y="9">A</text><text x="1" y="21">Z</text><path d="${asc?'M18 5v14M14.5 15.5L18 19l3.5-3.5':'M18 19V5M14.5 8.5L18 5l3.5 3.5'}"/></svg>`;
+function timeStr(t){
+  const d=new Date(t);let h=d.getHours();const m=String(d.getMinutes()).padStart(2,"0");
+  const p=h>=4&&h<6?"ভোর":h>=6&&h<12?"সকাল":h>=12&&h<15?"দুপুর":h>=15&&h<17?"বিকাল":h>=17&&h<19?"সন্ধ্যা":"রাত";
+  h=h%12||12;
+  return p+" "+bn(h)+":"+bn(m);
+}
+function renderRecent(){
+  if($("recentCard").hidden)return;
+  $("recentToggle").classList.toggle("open",recentOpen);
+  $("recentToggle").setAttribute("aria-expanded",recentOpen);
+  $("recentBody").hidden=!recentOpen;
+  $("recentSort").hidden=!recentOpen;
+  if(!recentOpen)return;
+  $("recentSort").innerHTML=sortIcon(recentAsc);
+  const now=Date.now();
+  const items=log.filter(x=>now-x.t<DAY_MS&&(x.zi!==undefined||(data[x.d]&&data[x.d][x.k]))).sort((a,b)=>recentAsc?a.t-b.t:b.t-a.t);
+  const box=$("recentList");
+  if(!items.length){box.innerHTML='<div class="empty">গত ২৪ ঘণ্টায় কোনো টিক নেই</div>';return}
+  box.innerHTML='<ul class="rlist">'+items.map((x,i)=>{
+    const isZ=x.zi!==undefined;
+    const name=isZ?ZIKIRS[x.zi]:P.find(p=>p[0]===x.k)[1];
+    const what=isZ?`জিকির ${x.n>0?'+':''}${bn(x.n)}`:prettyDate(x.d);
+    const left=Math.max(1,Math.ceil((DAY_MS-(now-x.t))/3600000));
+    return `<li class="ritem"><span class="rn">${bn(i+1)}</span>
+      <span class="rinfo"><b>${name}</b><small>${what} · ${isZ?'যোগ':'টিক'} ${timeStr(x.t)} · বাকি ${bn(left)} ঘণ্টা</small></span>
+      <button class="del" type="button" aria-label="মুছুন" title="মুছুন" data-t="${x.t}" ${isZ?`data-zi="${x.zi}"`:`data-k="${x.k}" data-d="${x.d}"`}>${TRASH}</button></li>`}).join("")+'</ul>';
+}
+$("recentList").addEventListener("click",e=>{
+  const b=e.target.closest(".del"); if(!b)return;
+  const ds={...b.dataset};
+  ask("এটি মুছে ফেলবেন?","হ্যাঁ, মুছুন",()=>delEntry(ds));
+});
+function delEntry({t,k,d,zi}){
+  if(zi!==undefined){
+    const en=log.find(x=>String(x.t)===t&&String(x.zi)===zi);
+    if(en){zk[zi]=Math.max(0,(zk[zi]||0)-en.n);zdAdd(iso(new Date(en.t)),zi,-en.n);log=log.filter(x=>x!==en);saveZ();saveLog();renderZikir();renderZdates();renderRecent();}
+    return;
+  }
+  if(data[d]){delete data[d][k]; if(!Object.values(data[d]).some(Boolean)) delete data[d];}
+  log=log.filter(x=>!(String(x.t)===t&&x.k===k&&x.d===d));
+  save(); saveLog(); renderToday(); renderResult(); renderTotals(); renderRecent();
+}
+$("recentSort").addEventListener("click",()=>{recentAsc=!recentAsc;renderRecent();});
+$("recentToggle").addEventListener("click",()=>{recentOpen=!recentOpen;renderRecent();});
+
+/* ---------- জিকির ও তাসবিহ (আলাদা হিসাব) ---------- */
+function renderZikir(){
+  $("zikirToggle").classList.toggle("open",zOpen);
+  $("zikirToggle").setAttribute("aria-expanded",zOpen);
+  $("zikirCard").hidden=!zOpen;
+  if(!zOpen)return;
+  $("zikirList").innerHTML=ZIKIRS.map((n,i)=>`<button type="button" class="zrow ${zSel.has(i)?'sel':''}" data-i="${i}"><span class="zserial">${bn(i+1)}<span class="ztick">${TICK}</span></span><span class="zname">${n}</span><span class="zcnt">${bn(zk[i]||0)}</span></button>`).join("");
+  $("zadd").hidden=!zSel.size;
+  $("zselInfo").textContent=bn(zSel.size)+"টি নির্বাচিত";
+  $("zikirTotal").textContent=bn(ZIKIRS.reduce((a,_,i)=>a+(zk[i]||0),0));
+}
+$("zikirToggle").addEventListener("click",()=>{zOpen=!zOpen;renderZikir();});
+function renderZdates(){
+  $("zdSort").innerHTML=sortIcon(zdAsc);
+  $("zdBtn").classList.toggle("open",zdOpen);
+  $("zdBtn").setAttribute("aria-expanded",zdOpen);
+  $("zdCard").hidden=!zdOpen;
+  if(!zdOpen)return;
+  const days=Object.keys(zd).sort();if(!zdAsc)days.reverse();
+  if(zdSel&&!zd[zdSel])zdSel=null;
+  if(!days.length){$("zdList").innerHTML='<div class="empty">এখনো কোনো তারিখে জিকির রাখা হয়নি</div>';return}
+  $("zdList").innerHTML=days.map((d,n)=>{
+    const e=zd[d],tot=Object.values(e).reduce((a,b)=>a+b,0),op=zdSel===d;
+    return `<div><button type="button" class="zdrow ${op?'open':''}" data-d="${d}"><span class="rn">${bn(n+1)}</span><b>${prettyDate(d)}</b><small>${dayName(d)}</small><span class="dnum">${bn(tot)}</span></button>`+
+    (op?`<ul class="zdsub">`+Object.keys(e).map(Number).sort((a,b)=>a-b).map(i=>`<li><span>${bn(i+1)}</span><span>${ZIKIRS[i]}</span><b>${bn(e[i])}</b></li>`).join("")+`<li class="zdtot"><span></span><span>মোট</span><b>${bn(tot)}</b></li></ul>`:"")+`</div>`;
+  }).join("");
+}
+$("zdSort").addEventListener("click",()=>{zdAsc=!zdAsc;renderZdates();});
+$("zdBtn").addEventListener("click",()=>{zdOpen=!zdOpen;zdSel=null;renderZdates();});
+$("zdList").addEventListener("click",e=>{
+  const b=e.target.closest(".zdrow"); if(!b)return;
+  zdSel=(zdSel===b.dataset.d)?null:b.dataset.d;renderZdates();
+});
+$("zikirList").addEventListener("click",e=>{
+  const b=e.target.closest(".zrow"); if(!b)return;
+  const i=Number(b.dataset.i);
+  zSel.has(i)?zSel.delete(i):zSel.add(i);
+  const keep=$("zinput").value;
+  renderZikir();
+  $("zinput").value=keep;
+});
+function zAdd(){
+  const raw=$("zinput").value.replace(/[০-৯]/g,d=>"০১২৩৪৫৬৭৮৯".indexOf(d)).trim();
+  const n=parseInt(raw,10);
+  if(!zSel.size||!Number.isFinite(n)||n===0){$("zinput").focus();return}
+  const now=Date.now();
+  zSel.forEach(i=>{const old=zk[i]||0,nv=Math.max(0,old+n),dl=nv-old;if(!dl)return;zk[i]=nv;log.push({zi:i,n:dl,t:now});zdAdd(iso(new Date(now)),i,dl)});   // ঋণাত্মক সংখ্যা (যেমন -৩০) দিলে ভুল কমানো যায়
+  saveZ();saveLog();zSel.clear();$("zinput").value="";renderZikir();renderZdates();renderRecent();
+}
+$("zok").addEventListener("click",zAdd);
+$("zinput").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();zAdd()}});
+setInterval(renderRecent,60000);
+
+/* ---------- Date ড্রপডাউন ---------- */
+let dateOpen=false;      // ড্রপডাউন খোলা কিনা
+let dateAsc=true;        // true = পুরনো তারিখ আগে (১ উপরে), false = নতুন তারিখ আগে
+let openDate=null;       // যে তারিখে ক্লিক করা হয়েছে
+let numSel=null;         // ১-৬ ফিল্টার: শুধু যেসব দিনে ঠিক এতগুলো নামায পড়া হয়েছে
+let numOpen=false;       // সংখ্যার ড্রপডাউন খোলা কিনা
+let fromSel=null;        // Start Date (null = প্রথম টিক দেওয়া তারিখ)
+let toSel=null;          // Last Date (null = সর্বশেষ টিক দেওয়া তারিখ)
+let monthSel=null;       // মাসভিত্তিক: null = সব তারিখ, নাহলে "2027-01" এর মতো মাস
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MCOL=["#ffd166","#ff9e7a","#5fe0b0","#7ec8ff","#ff8fd8","#b8a2ff"];
+const inMonth=d=>!monthSel||d.slice(0,7)===monthSel;
+const allDates=()=>Object.keys(data).filter(d=>data[d]&&P.some(([k])=>data[d][k])&&inMonth(d)).sort();
+function monthOptions(){
+  const now=new Date(), start=2027*12, end=Math.max(start,now.getFullYear()*12+now.getMonth());   // Jan 2027 থেকে চলতি মাস পর্যন্ত
+  const out=[];
+  for(let i=start;i<=end;i++){const y=Math.floor(i/12),m=i%12;out.push({key:y+"-"+String(m+1).padStart(2,"0"),label:MON[m]+" - "+y})}
+  return out;
+}
+function renderMonth(){
+  const opts=monthOptions();
+  $("mSelect").innerHTML='<option value="">মাসভিত্তিক</option>'+opts.map(o=>`<option value="${o.key}">${o.label}</option>`).join("");
+  $("mSelect").value=monthSel||"";
+  if(!monthSel){$("mstat").hidden=true;return}
+  const ds=Object.keys(data).filter(inMonth);
+  const tiles=MAIN.map(([k,n])=>[n,ds.filter(d=>data[d][k]).length]);
+  tiles.push(["অন্যান্য",ds.reduce((a,d)=>a+OTH.filter(([k])=>data[d][k]).length,0)]);
+  const total=tiles.reduce((a,t)=>a+t[1],0);
+  const label=(opts.find(o=>o.key===monthSel)||{}).label||"";
+  $("mstat").innerHTML=`<div class="mhead"><span class="mmonth">${label}</span><div class="mtitle">মোট ওয়াক্ত</div><div class="mbig">${bn(total)}</div></div><ul class="mlist">${tiles.map(([n,c],i)=>`<li class="mrow" style="--c:${MCOL[i]}"><span class="mser">${bn(i+1)}</span><span class="mname2">${n}</span><b class="mcnt">${bn(c)}</b></li>`).join("")}</ul>`;
+  $("mstat").hidden=false;
+}
+$("mSelect").addEventListener("change",e=>{monthSel=e.target.value||null;fromSel=toSel=null;openDate=null;renderResult();renderTotals();});
+const doneCount=d=>P.filter(([k])=>data[d][k]).length;
+function renderDates(){
+  if($("dateCard").hidden)return;
+  const all=allDates();                                   // পুরনো → নতুন (যেসব তারিখে অন্তত একটি টিক আছে)
+  const first=all[0],last=all[all.length-1];
+  if(fromSel&&!all.includes(fromSel))fromSel=null;
+  if(toSel&&!all.includes(toSel))toSel=null;
+  let from=fromSel||first,to=toSel||last;
+  if(from>to){fromSel=toSel=null;from=first;to=last}
+  const inRange=all.filter(d=>d>=from&&d<=to);
+  const shown=numSel?inRange.filter(d=>hasN(d,numSel)):inRange;   // ১=ফজর, ২=যোহর, ৩=আসর, ৪=মাগরিব, ৫=ইশা, ৬=তাহাজ্জুদ: শুধু সেই ওয়াক্ত পড়া দিন
+  const rows=dateAsc?shown:shown.slice().reverse();
+  if(openDate&&!rows.includes(openDate))openDate=null;
+  $("numLabel").textContent=numSel?NM(numSel):"ওয়াক্ত";
+  $("numToggle").classList.toggle("on",!!numSel);
+  $("numToggle").classList.toggle("open",numOpen);
+  $("numToggle").setAttribute("aria-expanded",numOpen);
+  $("numMenu").hidden=!numOpen;
+  $("numMenu").querySelectorAll("button").forEach(b=>b.classList.toggle("active",Number(b.dataset.n)===(numSel||0)));
+  $("dateSort").innerHTML=sortIcon(dateAsc);
+  $("dateCount").textContent=bn(shown.length)+" দিন";
+  $("dateToggle").classList.toggle("open",dateOpen);
+  $("dateToggle").setAttribute("aria-expanded",dateOpen);
+  const box=$("dateBody");
+  if(!dateOpen){box.innerHTML="";return}
+  if(!all.length){box.innerHTML='<div class="empty">এখনো কোনো তথ্য নেই</div>';return}
+  const opt=(d,sel)=>`<option value="${d}" ${d===sel?'selected':''}>${prettyDate(d)}</option>`;
+  let h=`<div class="rangebar">
+    <label class="rfield">Start Date<select id="fromSel">${all.filter(d=>d<=to).map(d=>opt(d,from)).join("")}</select></label>
+    <label class="rfield">Last Date<select id="toSel">${all.filter(d=>d>=from).map(d=>opt(d,to)).join("")}</select></label>
+  </div>`;
+  if(!rows.length){
+    h+='<div class="empty">'+(numSel?'এই সংখ্যার কোনো দিন নেই':'এখনো কোনো তথ্য নেই')+'</div>';
+    box.innerHTML=h;return;
+  }
+  h+='<ul class="dlist">'+rows.map((d,i)=>{
+    const done=P.filter(([k])=>data[d][k]);
+    const op=openDate===d;
+    if(numSel)return `<li class="ditem"><div class="drow" style="cursor:default"><span class="rn">${bn(i+1)}</span><span class="dinfo"><b class="pn">${numSel===6?OTH.filter(([k])=>data[d][k]).map(o=>o[1]).join(" · "):NM(numSel)}</b><small>${prettyDate(d)} · ${dayName(d)}</small></span></div></li>`;   // ওয়াক্ত দেখার সময় তারিখে ট্যাপ করলে কিছু খোলে না
+    return `<li class="ditem"><button class="drow ${op?'open':''}" type="button" data-d="${d}" aria-expanded="${op}"><span class="rn">${bn(i+1)}</span><span class="dinfo">${numSel?`<b class="pn">${numSel===6?OTH.filter(([k])=>data[d][k]).map(o=>o[1]).join(" · "):NM(numSel)}</b><small>${prettyDate(d)} · ${dayName(d)}</small>`:`<b>${prettyDate(d)}</b><small>${dayName(d)}</small>`}</span><span class="dnum">${bn(done.length)}</span></button>`+
+      (op?`<ul class="rlist dsub">${done.map(([,n],j)=>`<li class="ritem"><span class="rn">${bn(j+1)}</span><span class="rinfo"><b>${n}</b></span></li>`).join("")}</ul>`:"")+`</li>`;
+  }).join("")+'</ul>';
+  box.innerHTML=h;
+}
+$("dateToggle").addEventListener("click",()=>{dateOpen=!dateOpen;renderDates();});
+$("dateSort").addEventListener("click",()=>{dateAsc=!dateAsc;renderDates();});
+$("numToggle").addEventListener("click",e=>{e.stopPropagation();numOpen=!numOpen;renderDates();});
+$("numMenu").addEventListener("click",e=>{
+  e.stopPropagation();
+  const m=e.target.closest("button[data-n]"); if(!m)return;
+  const n=Number(m.dataset.n);
+  numSel=(n===0||numSel===n)?null:n;       // একই সংখ্যায় আবার ট্যাপ করলে ফিল্টার বন্ধ
+  numOpen=false;dateOpen=true;openDate=null;
+  renderDates();
+});
+document.addEventListener("click",()=>{if(numOpen){numOpen=false;renderDates();}});   // বাইরে ট্যাপ করলে বন্ধ
+$("dateBody").addEventListener("change",e=>{
+  const all=allDates(); if(!all.length)return;
+  if(e.target.id==="fromSel"){fromSel=(e.target.value===all[0])?null:e.target.value}
+  else if(e.target.id==="toSel"){toSel=(e.target.value===all[all.length-1])?null:e.target.value}
+  else return;
+  openDate=null;renderDates();
+});
+$("dateBody").addEventListener("click",e=>{
+  const b=e.target.closest(".drow"); if(!b||numSel)return;
+  openDate=(openDate===b.dataset.d)?null:b.dataset.d;
+  renderDates();
+});
+
+/* ---------- মোট ---------- */
+function renderTotals(){
+  const c={};P.forEach(([k])=>c[k]=0);let all=0,rk=0;
+  Object.keys(data).filter(inMonth).forEach(d=>{const r=data[d];P.forEach(([k])=>{if(r[k]){c[k]++;all++}})});
+  $("totalRows").innerHTML=P.map(([k,n])=>{
+    const r=RAK[k];
+    if(!r)return `<div class="row"><span>${n}</span><b>${bn(c[k])}</b></div>`;
+    rk+=c[k]*r;
+    return `<div class="row g"><span>${n}</span><span class="c">${bn(c[k])}</span><span class="x">× ${bn(r)}</span><span class="eq">=</span><span class="pr">${bn(c[k]*r)}</span></div>`;
+  }).join("")+`<div class="row rk"><span>মোট রাকাত</span><b>${bn(rk)}</b></div>`;
+  $("totalAll").textContent=bn(all);
+  renderMonth();
+}
+
+/* ---------- ব্যাকআপ ---------- */
+$("storageBtn").onclick=()=>{const o=$("storageBody");o.hidden=!o.hidden;$("storageBtn").setAttribute("aria-expanded",!o.hidden)};
+$("exp").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(Object.assign({},data,{_zikir:zk,_zdays:zd}))],{type:"application/json"}));
+  a.download="namaz-backup-"+iso(new Date())+".json";a.click();
+};
+$("imp").onclick=()=>$("file").click();
+$("file").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{
+    const o=JSON.parse(r.result);
+    const oz=o._zikir,ozd=o._zdays;delete o._zikir;delete o._zdays;
+    ask("ব্যাকআপের তথ্য বর্তমান তথ্যের সাথে যোগ করবেন?","হ্যাঁ, যোগ করুন",()=>{
+      Object.keys(o).forEach(d=>data[d]=Object.assign(data[d]||{},o[d]));
+      if(oz)Object.keys(oz).forEach(i=>{zk[i]=Math.max(zk[i]||0,oz[i]||0)});
+      if(ozd)Object.keys(ozd).forEach(d=>{zd[d]=Object.assign(zd[d]||{},ozd[d])});saveZD();
+      save();saveZ();renderToday();renderResult();renderTotals();renderZikir();
+    });
+  }catch(_){alert("ফাইলটি সঠিক নয়")}};
+  r.readAsText(f);e.target.value="";
+};
+
+$("date").value=iso(new Date());
+renderToday();renderTotals();renderZdates();
+
+/* অফলাইন সাপোর্ট (PWA) */
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>
