@@ -1,7 +1,6 @@
-.gradle/
-build/
-app/build/
-app/src/main/assets/fonts/
-*.p12
 *.jks
 *.keystore
+.gradle/
+build/
+shots/
+app/src/main/assets/fonts/
